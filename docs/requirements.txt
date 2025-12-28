@@ -1,0 +1,19 @@
+# Requirements for Uber Trip Demand Forecasting Project
+
+# Core data science libraries
+pandas>=1.3.0
+numpy>=1.21.0
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Machine learning libraries
+scikit-learn>=1.0.0
+xgboost>=1.5.0
+statsmodels>=0.12.0
+
+# Web application framework
+Flask>=2.0.0
+
+# Optional: For production deployment
+gunicorn>=20.1.0
+joblib>=1.0.0

@@ -1,0 +1,33 @@
+{
+  "data_info": {
+    "total_files": 6,
+    "total_rows": 4391,
+    "date_range": {
+      "start": "2014-04-01T00:00:00",
+      "end": "2014-09-30T22:00:00"
+    }
+  },
+  "split_info": {
+    "train_size": 3984,
+    "test_size": 359,
+    "cutoff_date": "2014-09-15 00:00:00"
+  },
+  "model_results": {
+    "xgboost": {
+      "mape": 0.08182822912931442,
+      "target": 8.37
+    },
+    "random_forest": {
+      "mape": 0.08698287325071159,
+      "target": 9.61
+    },
+    "gradient_boosting": {
+      "mape": 0.08727510694106023,
+      "target": 10.02
+    },
+    "ensemble": {
+      "mape": 0.08171621147400158,
+      "target": 8.6
+    }
+  }
+}

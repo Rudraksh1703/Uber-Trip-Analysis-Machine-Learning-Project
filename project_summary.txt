@@ -1,0 +1,347 @@
+Uber Trip Demand Forecasting - Full Project Summary (Plain Text)
+==============================================================
+
+1. Project Goal
+----------------
+Forecast hourly Uber trip demand in New York City using 2014 historical trip data,
+build multiple ML models (XGBoost, Random Forest, Gradient Boosting), combine them
+into an ensemble, and expose predictions via a Flask web application.
+
+2. Tech Stack and Libraries
+---------------------------
+- Programming language: Python
+- Core data stack:
+  - pandas: data loading, cleaning, resampling, feature tables
+  - numpy: numerical arrays and feature matrices
+- Visualization:
+  - matplotlib, seaborn: time-series plots, EDA, model comparison charts
+- Machine learning:
+  - scikit-learn:
+    - TimeSeriesSplit (time-based cross-validation)
+    - GridSearchCV (hyperparameter tuning)
+    - RandomForestRegressor, GradientBoostingRegressor
+    - mean_absolute_percentage_error (MAPE metric)
+  - xgboost:
+    - XGBRegressor (main high-performance model)
+- Model persistence:
+  - joblib: saving/loading trained models and results
+- Web application:
+  - Flask: HTTP server, routes, JSON API, HTML rendering
+- Other:
+  - datetime, timedelta: time handling
+  - warnings: suppressing non-critical warnings
+
+3. Data and Preprocessing
+-------------------------
+- Raw data: 6 CSV files (April–September 2014) of NYC Uber trips:
+  - uber-raw-data-apr14.csv
+  - uber-raw-data-may14.csv
+  - uber-raw-data-jun14.csv
+  - uber-raw-data-jul14.csv
+  - uber-raw-data-aug14.csv
+  - uber-raw-data-sep14.csv
+- Total records: ~3.8M trip rows, processed into an hourly time series (~4,391 hours).
+
+Main preprocessing logic (`uber_demand_forecasting.py`):
+- Load each CSV with robust fallbacks for encoding issues:
+  - Try UTF-8; on failure, try Latin-1; if still failing, skip bad lines.
+- Optionally sample up to 200,000 rows per file for manageable processing.
+- Concatenate all months into one DataFrame.
+- Convert `Date/Time` column to proper `datetime` objects.
+- Set `Date/Time` as index and resample to hourly frequency using `.resample('h')`.
+- Aggregate to an hourly count column named `Count` (number of trips per hour).
+
+Result: a clean hourly time series `hourly_df` with two main columns:
+- `Date/Time`: hourly timestamps.
+- `Count`: number of trips in that hour.
+
+4. Exploratory Data Analysis (EDA)
+----------------------------------
+Files involved: `uber_demand_forecasting.py`, `project_verification.py`.
+
+Key EDA steps:
+- Plot complete hourly time series for April–September 2014.
+- Analyze patterns:
+  - Average trips per hour of day (peak hours, rush hours).
+  - Average trips per day of week (weekend vs weekday behavior).
+- Perform seasonal decomposition (using statsmodels when available):
+  - Decompose `Count` into observed, trend, seasonal (24h), and residual components.
+
+Insights:
+- Clear daily seasonality (24-hour cycles) in demand.
+- Noticeable upward trend toward September.
+- Stable repeating patterns across weeks.
+
+5. Train–Test Split Strategy
+----------------------------
+Time-based split is used to respect temporal order (no leakage from the future).
+
+- Cutoff date: `2014-09-15 00:00:00`.
+- Training set: `Date/Time` < cutoff (captures historical baseline patterns).
+- Test set: `Date/Time` ≥ cutoff (covers later period, including higher-demand zone).
+
+Benefits:
+- Mimics real-world forecasting (train on past, test on future).
+- Ensures evaluation reflects generalization to unseen future dates.
+
+6. Feature Engineering (Sliding Window)
+---------------------------------------
+Goal: convert a univariate time series into a supervised learning problem.
+
+- Window size: 24 hours.
+- For each time step `t`:
+  - Input features: `Count` values from hours `t-24` to `t-1` (24 lagged values).
+  - Target: `Count` at hour `t`.
+
+Implementation pattern:
+- For each index `i` from `window_size` to end of DataFrame:
+  - `X[i] = df['Count'][i-window_size : i]` as a 24-length vector.
+  - `y[i] = df['Count'][i]`.
+- Convert lists into `numpy` arrays: `X` (N x 24), `y` (N,).
+
+This is used both on the training and test portions to create `X_train`, `y_train`,
+`X_test`, and `y_test` for the models.
+
+7. Model Training and Hyperparameter Tuning
+-------------------------------------------
+Main training script: `uber_demand_forecasting.py`.
+Additional verification/training: `project_verification.py`.
+Quick variant: `quick_test.py`.
+
+All main models share these ideas:
+- Use `TimeSeriesSplit` for cross-validation, which respects time order.
+- Use `GridSearchCV` to explore hyperparameters and select best combo.
+- Optimize for negative MAPE (lower MAPE = better performance).
+
+7.1 XGBoost Model
+-----------------
+- Estimator: `XGBRegressor(random_state=42)`.
+- Example parameter grid (main training pipeline):
+  - `n_estimators`: [100, 200, 300]
+  - `max_depth`: [3, 5, 7]
+  - `learning_rate`: [0.01, 0.1, 0.2]
+  - `subsample`: [0.8, 0.9, 1.0]
+  - `colsample_bytree`: [0.8, 0.9, 1.0]
+- Cross-validation:
+  - `TimeSeriesSplit(n_splits=5)` in main script.
+  - Smaller grids/3 splits in verification/quick scripts.
+- Scoring: `neg_mean_absolute_percentage_error` (MAPE).
+
+Outcome:
+- XGBoost is typically the best single model:
+  - Around ~11.8% MAPE and ~93.26% R² (depending on exact run/dataset split).
+
+7.2 Random Forest Model
+-----------------------
+- Estimator: `RandomForestRegressor(random_state=42)`.
+- Example parameter grid:
+  - `n_estimators`: [100, 200, 300]
+  - `max_depth`: [10, 20, None]
+  - `min_samples_split`: [2, 5, 10]
+  - `min_samples_leaf`: [1, 2, 4]
+  - `max_features`: ['auto', 'sqrt', 'log2']
+- Cross-validation: `TimeSeriesSplit` (3–5 splits depending on script).
+- Scoring: MAPE.
+
+Outcome:
+- Slightly worse than XGBoost but still strong.
+- Useful in ensemble to add diversity.
+
+7.3 Gradient Boosting Model
+---------------------------
+- Estimator: `GradientBoostingRegressor(random_state=42)`.
+- Example parameter grid:
+  - `n_estimators`: [100, 200, 300]
+  - `max_depth`: [3, 5, 7]
+  - `learning_rate`: [0.01, 0.1, 0.2]
+  - `subsample`: [0.8, 0.9, 1.0]
+  - `min_samples_split`: [2, 5, 10]
+  - `min_samples_leaf`: [1, 2, 4]
+- Cross-validation: `TimeSeriesSplit` with MAPE scoring.
+
+Outcome:
+- Provides an additional gradient-boosted baseline.
+- Slightly lower accuracy than XGBoost but helpful in ensemble.
+
+8. Ensemble Modeling
+--------------------
+Two main ensemble approaches appear in the project:
+
+1) Weighted Ensemble (Primary)
+- Implemented in `uber_demand_forecasting.py` and `project_verification.py`.
+- After training each model, compute its test MAPE.
+- Convert MAPE to a weight via inverse MAPE:
+  - weight(model) = 1 / MAPE(model).
+- Normalize weights so they sum to 1.
+- Final ensemble prediction:
+  - `ensemble_pred = sum(weight(model) * pred(model))` across all models.
+- Ensemble MAPE is computed on `y_test` vs `ensemble_pred`.
+
+2) Simple Average Ensemble (Quick Test)
+- In `quick_test.py`, for a fast experiment:
+  - Train simplified versions of XGBoost, Random Forest, Gradient Boosting.
+  - Ensemble = simple average of the three predictions.
+
+Impact:
+- Ensemble predictions are more stable and sometimes slightly more accurate
+  than the best individual model.
+
+9. Model Saving and Artifacts
+-----------------------------
+Models are persisted with `joblib` so they can be reused without retraining:
+- `models/` directory typically contains:
+  - `xgboost_model.pkl`
+  - `random_forest_model.pkl`
+  - `gradient_boosting_model.pkl`
+- `model_results.pkl` contains:
+  - Trained models, test data, features, predictions, and ensemble weights.
+
+Visual output:
+- A set of PNG files saved in `visualizations/`:
+  - Time series plots.
+  - Seasonal decomposition plots.
+  - Individual model vs actual.
+  - Ensemble vs actual.
+  - Comparison plots with all models.
+
+10. Web Application (Flask)
+---------------------------
+Main app file: `uber_forecast_app.py` (and/or fixed variants like `uber_forecast_app_fixed.py`).
+
+Core behavior:
+- On startup:
+  - Load trained models from `.pkl` files using `joblib.load`.
+  - Optionally load a subset of historical data for feature context.
+- Routes:
+  - `/` (GET): returns a single-page HTML UI, rendered via `render_template_string`.
+    - UI includes:
+      - DateTime picker input (`datetime-local`).
+      - Button to request forecast.
+      - Loading spinner and result area.
+  - `/predict` (POST): JSON API endpoint for predictions.
+    - Expected payload: `{ "datetime": "YYYY-MM-DDTHH:MM" }`.
+    - Steps:
+      1) Parse `datetime` from request.
+      2) Call `prepare_features_for_prediction()` to build a 24-length feature vector
+         for the requested time.
+      3) Pass features to the XGBoost model (`models['xgboost']`).
+      4) Return JSON: `{ "datetime": ..., "prediction": <float>, "model": "XGBoost" }`.
+  - `/health` (GET): simple health check endpoint.
+
+Feature preparation in the app:
+- For demonstration, the app creates synthetic lagged features instead of querying
+  a live database:
+  - Start with a `base_demand`.
+  - Adjust base demand based on the hour of day (morning/evening rush, late night, etc.).
+  - Build 24 hourly lag values with trend and Gaussian noise.
+- These 24 values form the same kind of input vector the ML models expect.
+
+Front-end behavior:
+- JavaScript code collects the datetime from the picker and sends a POST request to
+  `/predict` with JSON body.
+- While waiting, the UI shows a loading spinner.
+- When the response arrives, it displays the rounded prediction and a formatted
+  human-readable timestamp.
+
+11. Quick Test Pipeline
+-----------------------
+File: `quick_test.py`.
+Purpose:
+- Provide a faster, lightweight variant of the pipeline for experimentation and
+  quick validation.
+
+Differences from full pipeline:
+- Data:
+  - Uses only first 3 months (April–June 2014).
+  - Samples at most 50,000 rows per file for speed.
+- Feature window: 12 hours (instead of 24) for smaller input size.
+- Models:
+  - Train simpler versions with fixed hyperparameters (no GridSearchCV).
+  - Still evaluates XGBoost, Random Forest, Gradient Boosting.
+- Ensemble:
+  - Uses simple average of predictions.
+- Outputs:
+  - Quick plots and a concise printed summary of MAPE for all models and ensemble.
+
+Use cases:
+- Sanity checks on code and environment.
+- Quick exploratory experiments with smaller data.
+
+12. How the Model is Tuned and Evaluated
+----------------------------------------
+Tuning methodology:
+- Use `GridSearchCV` with `TimeSeriesSplit`:
+  - TimeSeriesSplit ensures training folds are always before validation folds.
+  - GridSearchCV systematically tries all combinations of hyperparameters and
+    selects the configuration with best validation MAPE.
+- Separate parameter grids are defined for each model type, with ranges reflecting
+  typical, reasonable model sizes.
+
+Evaluation metrics:
+- Primary: MAPE (Mean Absolute Percentage Error).
+- Secondary (in some reports): R² score.
+
+Reporting:
+- After training each model:
+  - Print best hyperparameters and best cross-validation score.
+  - Evaluate on held-out test set to compute test MAPE.
+- Ensemble model evaluation:
+  - Combine individual predictions using weights.
+  - Compute ensemble MAPE on the test set.
+- Final summaries:
+  - Tabular/printed comparison of all models and ensemble.
+  - Commentary on which model performs best and how close to target metrics.
+
+13. How to Run and Use the Project
+----------------------------------
+Environment setup (generic):
+- Install dependencies (e.g., from `docs/requirements.txt`).
+- Ensure raw data CSVs are present in the expected `data/raw` or `dataset` folder.
+
+Typical commands:
+- Train full pipeline and generate visualizations:
+  - `python src/uber_demand_forecasting.py`
+- Run verification/structured end-to-end check:
+  - `python src/project_verification.py`
+- Run quick test pipeline:
+  - `python src/quick_test.py`
+- Start the web application:
+  - `python src/uber_forecast_app.py` (or the fixed variant in your repo)
+  - Open `http://localhost:5000` in a browser.
+
+Expected results:
+- Trained models saved in `models/`.
+- Visualizations saved in `visualizations/`.
+- Console logs showing training steps, best hyperparameters, and MAPE values.
+- Web app responding with predictions for selected datetimes.
+
+14. Key Design Choices and Rationale
+------------------------------------
+- Time-based split and TimeSeriesSplit:
+  - Avoids information leakage and respects chronological ordering.
+- 24-hour lag features:
+  - Make it easy for tree-based models to capture daily patterns without needing
+    explicit cyclical encodings.
+- Model diversity (XGBoost, RF, GB):
+  - Different algorithms capture different aspects of the signal.
+  - Enables a stronger ensemble via model diversity.
+- Ensemble based on inverse MAPE weights:
+  - Gives more influence to better-performing models while still leveraging all.
+- Flask app with synthetic lags:
+  - Demonstrates integration of trained models into an API/UI without requiring
+    a live data pipeline.
+
+15. Summary
+-----------
+The project is a complete applied time-series forecasting solution:
+- Ingests and cleans real-world Uber trip data.
+- Performs thorough EDA and seasonal analysis.
+- Engineers time-series features that make tree-based models effective.
+- Trains, tunes, and compares multiple ML models with appropriate CV.
+- Builds an ensemble that stabilizes and often improves performance.
+- Deploys the best model(s) behind a Flask web app for interactive forecasting.
+
+This `project_summary.txt` condenses what is used (libraries, models, data), how
+it is used (pipeline flow and training strategy), and how tuning/evaluation are
+done, so that a reviewer can understand the project without reading the full
+codebase.

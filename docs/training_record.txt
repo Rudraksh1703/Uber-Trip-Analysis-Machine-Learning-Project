@@ -1,0 +1,51 @@
+UBER TRIP DEMAND FORECASTING - TRAINING RECORD
+============================================================
+
+Training Started: 2025-10-02T17:01:58.297653
+Training Completed: 2025-10-02T17:06:30.265378
+
+DATA INFORMATION
+--------------------
+Total hourly observations: 4391
+Date range: 2014-04-01T00:00:00 to 2014-09-30T22:00:00
+Training set size: 3488
+Test set size: 855
+
+MODEL PERFORMANCE SUMMARY
+------------------------------
+
+XGBOOST MODEL:
+  MAPE: 0.1180
+  MAE: 20.6067
+  RMSE: 28.9459
+  R²: 0.9326
+  Cross-validation score: 475469840384.0894
+  Training time: 24.40 seconds
+  Best parameters: {'n_estimators': [100, 200], 'max_depth': [3, 5, 7], 'learning_rate': [0.01, 0.1], 'subsample': [0.8, 0.9], 'colsample_bytree': [0.8, 0.9]}
+
+RANDOM_FOREST MODEL:
+  MAPE: 0.1133
+  MAE: 19.9102
+  RMSE: 28.0564
+  R²: 0.9367
+  Cross-validation score: 0.1071
+  Training time: 133.60 seconds
+  Best parameters: {'n_estimators': [100, 200], 'max_depth': [10, 20], 'min_samples_split': [2, 5], 'min_samples_leaf': [1, 2]}
+
+GRADIENT_BOOSTING MODEL:
+  MAPE: 0.1195
+  MAE: 20.3769
+  RMSE: 28.5704
+  R²: 0.9344
+  Cross-validation score: 10276683081650.7012
+  Training time: 77.83 seconds
+  Best parameters: {'n_estimators': [100, 200], 'max_depth': [3, 5], 'learning_rate': [0.01, 0.1], 'subsample': [0.8, 0.9]}
+
+ENSEMBLE MODEL:
+  MAPE: 0.1129
+  MAE: 19.7846
+  RMSE: 27.8149
+  R²: 0.9378
+  Method: Simple Average
+
+Best performing model: random_forest

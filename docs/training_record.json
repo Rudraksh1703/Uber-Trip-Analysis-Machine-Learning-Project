@@ -1,0 +1,142 @@
+{
+  "start_time": "2025-10-02T17:01:58.297653",
+  "models": {
+    "xgboost": {
+      "metrics": {
+        "mape": 0.11795959621667862,
+        "mae": 20.60671721564399,
+        "rmse": 28.945909238113316,
+        "r2": 0.9326332807540894,
+        "best_params": {
+          "colsample_bytree": 0.9,
+          "learning_rate": 0.1,
+          "max_depth": 7,
+          "n_estimators": 200,
+          "subsample": 0.8
+        },
+        "cv_score": 475469840384.0894,
+        "training_time": 24.398208141326904
+      },
+      "model_file": "xgboost_model.pkl",
+      "hyperparameters": {
+        "n_estimators": [
+          100,
+          200
+        ],
+        "max_depth": [
+          3,
+          5,
+          7
+        ],
+        "learning_rate": [
+          0.01,
+          0.1
+        ],
+        "subsample": [
+          0.8,
+          0.9
+        ],
+        "colsample_bytree": [
+          0.8,
+          0.9
+        ]
+      }
+    },
+    "random_forest": {
+      "metrics": {
+        "mape": 0.11331074538727831,
+        "mae": 19.910165344588997,
+        "rmse": 28.05635397680153,
+        "r2": 0.9367102582653696,
+        "best_params": {
+          "max_depth": 20,
+          "min_samples_leaf": 1,
+          "min_samples_split": 2,
+          "n_estimators": 100
+        },
+        "cv_score": 0.10714325002394028,
+        "training_time": 133.5988953113556
+      },
+      "model_file": "random_forest_model.pkl",
+      "hyperparameters": {
+        "n_estimators": [
+          100,
+          200
+        ],
+        "max_depth": [
+          10,
+          20
+        ],
+        "min_samples_split": [
+          2,
+          5
+        ],
+        "min_samples_leaf": [
+          1,
+          2
+        ]
+      }
+    },
+    "gradient_boosting": {
+      "metrics": {
+        "mape": 0.11950306655901519,
+        "mae": 20.376865462625663,
+        "rmse": 28.57042529936231,
+        "r2": 0.9343697181035763,
+        "best_params": {
+          "learning_rate": 0.1,
+          "max_depth": 5,
+          "n_estimators": 200,
+          "subsample": 0.8
+        },
+        "cv_score": 10276683081650.701,
+        "training_time": 77.82978057861328
+      },
+      "model_file": "gradient_boosting_model.pkl",
+      "hyperparameters": {
+        "n_estimators": [
+          100,
+          200
+        ],
+        "max_depth": [
+          3,
+          5
+        ],
+        "learning_rate": [
+          0.01,
+          0.1
+        ],
+        "subsample": [
+          0.8,
+          0.9
+        ]
+      }
+    }
+  },
+  "data_info": {
+    "total_rows": 4391,
+    "date_range": {
+      "start": "2014-04-01T00:00:00",
+      "end": "2014-09-30T22:00:00"
+    }
+  },
+  "overall_performance": {
+    "best_model": "random_forest",
+    "total_training_time": 0.0
+  },
+  "data_split": {
+    "train_size": 3488,
+    "test_size": 855,
+    "window_size": 24
+  },
+  "ensemble": {
+    "metrics": {
+      "mape": 0.11291816388495168,
+      "mae": 19.784608735684717,
+      "rmse": 27.81488959992431,
+      "r2": 0.9377949648224434
+    },
+    "method": "Simple Average"
+  },
+  "end_time": "2025-10-02T17:06:30.265378"
+}
